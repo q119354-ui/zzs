@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react"
 import { Search, X, Sparkles, TrendingUp, Send, ChevronDown } from "lucide-react"
+import ReactMarkdown from "react-markdown"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
@@ -126,32 +127,43 @@ export function AISearchBar() {
     setQuery("")
     setIsLoading(true)
 
-    // 模拟 AI 回复（静态 demo，无需 API）
-    setTimeout(() => {
-      const responses = [
-        "这是一个很好的问题！一般来说，狗狗每天需要遛弯 2-3 次，每次 15-30 分钟左右，具体时间可以根据狗狗的体型和年龄适当调整。",
-        "关于宠物饮食，我建议选择正规品牌的宠物粮，不要给宠物喂食人类的食物，尤其是巧克力、洋葱等对宠物有毒的食物。",
-        "猫咪的日常护理包括定期梳毛、修剪指甲、清洁耳朵和牙齿。建议每周给猫咪梳毛 2-3 次，每月修剪一次指甲。",
-        "训练宠物需要耐心和一致性。建议使用正向激励的方法，比如奖励小零食或表扬。开始时从简单的指令开始，逐渐增加难度。",
-        "宠物健康最重要的是定期体检和疫苗接种。建议成年宠物每年体检一次，老年宠物每半年体检一次。",
-      ]
-      const randomResponse = responses[Math.floor(Math.random() * responses.length)]
+    try {
+      const response = await fetch("http://127.0.0.1:8000/api/consult", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          species: "auto",
+          concern_type: "auto",
+          message: query.trim(),
+          context: "",
+        }),
+      })
+
+      const data = await response.json()
 
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: "assistant",
-        content: randomResponse,
+        content: data.markdown || data.summary || "抱歉，暂时无法回答这个问题。",
       }
 
       setMessages((prev) => [...prev, assistantMessage])
+    } catch (error) {
+      const errorMessage: Message = {
+        id: (Date.now() + 1).toString(),
+        role: "assistant",
+        content: "抱歉，无法连接到宠物顾问服务。请确保 agent 服务正在运行（`cd agent && uvicorn app.main:app --reload`）。",
+      }
+      setMessages((prev) => [...prev, errorMessage])
+    } finally {
       setIsLoading(false)
-    }, 1000)
+    }
   }
 
   return (
     <>
       <form onSubmit={handleSubmit} className="w-full max-w-2xl mx-auto mb-6">
-        <div className="relative">
+        <div className="relative z-[60]">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-gray-400" />
           <Input
             ref={inputRef}
@@ -281,7 +293,13 @@ export function AISearchBar() {
                       : "bg-white text-gray-800 rounded-tl-md border border-gray-100"
                   }`}
                 >
-                  <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
+                  {message.role === "assistant" ? (
+                    <div className="text-sm leading-relaxed prose prose-sm max-w-none prose-p:my-1 prose-headers:my-2 prose-headers:text-gray-900 prose-p:text-gray-700 prose-li:text-gray-700 prose-strong:text-gray-900 prose-ul:my-1">
+                      <ReactMarkdown>{message.content}</ReactMarkdown>
+                    </div>
+                  ) : (
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
+                  )}
                 </div>
                 {message.role === "user" && (
                   <Avatar className="h-8 w-8 mt-1">

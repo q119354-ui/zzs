@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>小猫小猫挠挠挠</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f8ff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 3rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+            z-index: 5;
+        }
+
+        .game-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            width: 800px;
+            padding: 50px;
+            background-color: #fff;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        .player {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            width: 300px;
+        }
+
+        .health-bar-container {
+            width: 100%;
+            height: 25px;
+            background-color: #ddd;
+            border-radius: 12.5px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            position: relative;
+            box-shadow: inset 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .health-bar {
+            height: 100%;
+            background-color: #ff4d4d;
+            width: 100%;
+            transition: width 0.3s ease, background-color 0.3s ease;
+        }
+
+        .health-text {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            line-height: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.8);
+        }
+
+        .characters {
+            display: flex;
+            align-items: center;
+            position: relative;
+            width: 100%;
+        }
+
+        .cat {
+            width: 180px;
+            height: 180px;
+            object-fit: contain;
+            z-index: 1;
+        }
+
+        .paw {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            position: absolute;
+            z-index: 2;
+            transition: transform 0.1s ease;
+            transform-origin: center;
+        }
+
+        /* 左边猫的爪子在右边 */
+        #player1 .characters {
+            justify-content: flex-start;
+        }
+        #player1 .paw {
+            right: 0px;
+            top: 50px;
+        }
+
+        /* 右边猫的爪子在左边，翻转猫和爪子 */
+        #player2 .characters {
+            justify-content: flex-end;
+            flex-direction: row-reverse;
+        }
+        #player2 .cat {
+            transform: scaleX(-1);
+        }
+        #player2 .paw {
+            left: 0px;
+            top: 50px;
+            transform: scaleX(-1);
+        }
+
+        /* 攻击动画类 */
+        .attack-left {
+            animation: attackLeftAnim 0.5s ease;
+        }
+
+        .attack-right {
+            animation: attackRightAnim 0.5s ease;
+        }
+
+        @keyframes attackLeftAnim {
+            0% { transform: scale(1) translateX(0); }
+            50% { transform: scale(2) translateX(40px); }
+            100% { transform: scale(1) translateX(0); }
+        }
+
+        @keyframes attackRightAnim {
+            0% { transform: scaleX(-1) scale(1) translateX(0); }
+            50% { transform: scaleX(-1) scale(2) translateX(40px); }
+            100% { transform: scaleX(-1) scale(1) translateX(0); }
+        }
+
+        .instructions {
+            margin-top: 30px;
+            font-size: 20px;
+            color: #555;
+            text-align: center;
+            background: #fff;
+            padding: 15px 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+
+        .key {
+            display: inline-block;
+            padding: 5px 15px;
+            background-color: #333;
+            color: #fff;
+            border-radius: 5px;
+            font-weight: bold;
+            margin: 0 5px;
+            box-shadow: 0 4px 0 #000;
+        }
+
+        .game-over {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(255, 255, 255, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            font-weight: bold;
+            color: #ff4d4d;
+            z-index: 10;
+            display: none;
+            border-radius: 20px;
+        }
+
+        .restart-btn {
+            margin-top: 30px;
+            padding: 15px 30px;
+            font-size: 24px;
+            cursor: pointer;
+            background-color: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+            transition: all 0.2s ease;
+        }
+        
+        .restart-btn:hover {
+            background-color: #ff5252;
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(255, 107, 107, 0.6);
+        }
+        
+        .restart-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 10px rgba(255, 107, 107, 0.4);
+        }
+
+        /* 选角界面样式 */
+        .selection-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(240, 248, 255, 0.98);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            backdrop-filter: blur(5px);
+        }
+
+        .selection-screen h2 {
+            font-size: 3rem;
+            color: #333;
+            margin-bottom: 40px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .selection-container {
+            display: flex;
+            gap: 50px;
+            margin-bottom: 40px;
+        }
+
+        .player-selection {
+            text-align: center;
+            background: #fff;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            width: 320px;
+        }
+
+        .player-selection h3 {
+            color: #ff6b6b;
+            margin-top: 0;
+            font-size: 1.5rem;
+        }
+
+        .options {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .option {
+            cursor: pointer;
+            border: 4px solid transparent;
+            border-radius: 15px;
+            padding: 10px;
+            transition: all 0.2s;
+            background: #f9f9f9;
+        }
+
+        .option:hover {
+            transform: scale(1.05);
+            border-color: #ffb3b3;
+        }
+
+        .option.selected {
+            border-color: #ff4d4d;
+            background: #fff0f0;
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(255, 77, 77, 0.2);
+        }
+
+        .option img {
+            width: 100px;
+            height: 100px;
+            object-fit: contain;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .option span {
+            font-weight: bold;
+            color: #555;
+            font-size: 1.1rem;
+        }
+
+        .selected-text {
+            margin-top: 20px;
+            font-weight: bold;
+            color: #888;
+            height: 24px;
+        }
+
+        .start-btn {
+            padding: 15px 50px;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        .start-btn:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .start-btn:not(:disabled):hover {
+            background-color: #45a049;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(76, 175, 80, 0.6);
+        }
+        
+        .start-btn:not(:disabled):active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 10px rgba(76, 175, 80, 0.4);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 选角界面 -->
+    <div class="selection-screen" id="selection-screen">
+        <h2>选择你的猫咪</h2>
+        <div class="selection-container">
+            <!-- 左边玩家选择 -->
+            <div class="player-selection">
+                <h3>左边玩家 (按 A 攻击)</h3>
+                <div class="options" id="player1-options">
+                    <div class="option" onclick="selectCat(1, 'lihua', this)">
+                        <img src="Segment_20260510_155936491.png" alt="狸花猫">
+                        <span>狸花</span>
+                    </div>
+                    <div class="option" onclick="selectCat(1, 'buou', this)">
+                        <img src="Segment_20260510_155852804.png" alt="布偶猫">
+                        <span>布偶</span>
+                    </div>
+                </div>
+                <div id="p1-selected" class="selected-text">等待选择...</div>
+            </div>
+
+            <!-- 右边玩家选择 -->
+            <div class="player-selection">
+                <h3>右边玩家 (按 D 攻击)</h3>
+                <div class="options" id="player2-options">
+                    <div class="option" onclick="selectCat(2, 'lihua', this)">
+                        <img src="Segment_20260510_155936491.png" alt="狸花猫">
+                        <span>狸花</span>
+                    </div>
+                    <div class="option" onclick="selectCat(2, 'buou', this)">
+                        <img src="Segment_20260510_155852804.png" alt="布偶猫">
+                        <span>布偶</span>
+                    </div>
+                </div>
+                <div id="p2-selected" class="selected-text">等待选择...</div>
+            </div>
+        </div>
+        <button class="start-btn" id="start-btn" onclick="startGame()" disabled>开始游戏</button>
+    </div>
+
+    <h1>小猫小猫挠挠挠 🐾</h1>
+
+    <div class="game-container">
+        <!-- 游戏结束覆盖层 -->
+        <div class="game-over" id="game-over">
+            <span id="winner-text">游戏结束</span>
+            <button class="restart-btn" onclick="returnToSelection()">返回重新选角</button>
+            <button class="restart-btn" onclick="resetGame()" style="margin-top: 15px; background-color: #4CAF50; box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);">再来一局</button>
+        </div>
+
+        <!-- 左边玩家 -->
+        <div class="player" id="player1">
+            <div class="health-bar-container">
+                <div class="health-bar" id="hp-bar-1"></div>
+                <div class="health-text" id="hp-text-1">100 / 100</div>
+            </div>
+            <div class="characters">
+                <img src="" alt="左边小猫" class="cat" id="cat-1" onerror="this.src='https://via.placeholder.com/150?text=Cat'">
+                <img src="" alt="左边猫爪" class="paw" id="paw-1" onerror="this.src='https://via.placeholder.com/60?text=Paw'">
+            </div>
+        </div>
+
+        <!-- 右边玩家 -->
+        <div class="player" id="player2">
+            <div class="health-bar-container">
+                <div class="health-bar" id="hp-bar-2"></div>
+                <div class="health-text" id="hp-text-2">100 / 100</div>
+            </div>
+            <div class="characters">
+                <img src="" alt="右边小猫" class="cat" id="cat-2" onerror="this.src='https://via.placeholder.com/150?text=Cat'">
+                <img src="" alt="右边猫爪" class="paw" id="paw-2" onerror="this.src='https://via.placeholder.com/60?text=Paw'">
+            </div>
+        </div>
+    </div>
+
+    <div class="instructions">
+        左边小猫: 按 <span class="key">A</span> 键挠人&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;右边小猫: 按 <span class="key">D</span> 键挠人
+    </div>
+
+    <script>
+        let hp1 = 100;
+        let hp2 = 100;
+        let gameStarted = false;
+        let gameOver = false;
+        let isAnimating1 = false;
+        let isAnimating2 = false;
+
+        const hpBar1 = document.getElementById('hp-bar-1');
+        const hpText1 = document.getElementById('hp-text-1');
+        const paw1 = document.getElementById('paw-1');
+        const cat1 = document.getElementById('cat-1');
+
+        const hpBar2 = document.getElementById('hp-bar-2');
+        const hpText2 = document.getElementById('hp-text-2');
+        const paw2 = document.getElementById('paw-2');
+        const cat2 = document.getElementById('cat-2');
+
+        const gameOverScreen = document.getElementById('game-over');
+        const winnerText = document.getElementById('winner-text');
+        const selectionScreen = document.getElementById('selection-screen');
+        const startBtn = document.getElementById('start-btn');
+
+        // 猫咪角色数据配置
+        const catData = {
+            lihua: {
+                name: '狸花猫',
+                catImg: 'Segment_20260510_155936491.png',
+                pawImg: '1778400022915_edit_123074301493153.png'
+            },
+            buou: {
+                name: '布偶猫',
+                catImg: 'Segment_20260510_155852804.png',
+                pawImg: '1778400025770_edit_123088942966793.png'
+            }
+        };
+
+        let p1Choice = null;
+        let p2Choice = null;
+
+        // 选角逻辑
+        function selectCat(player, type, element) {
+            if (player === 1) {
+                p1Choice = type;
+                document.querySelectorAll('#player1-options .option').forEach(el => el.classList.remove('selected'));
+                element.classList.add('selected');
+                document.getElementById('p1-selected').innerText = `已准备: ${catData[type].name}`;
+                document.getElementById('p1-selected').style.color = '#ff4d4d';
+            } else {
+                p2Choice = type;
+                document.querySelectorAll('#player2-options .option').forEach(el => el.classList.remove('selected'));
+                element.classList.add('selected');
+                document.getElementById('p2-selected').innerText = `已准备: ${catData[type].name}`;
+                document.getElementById('p2-selected').style.color = '#ff4d4d';
+            }
+
+            // 双方都选择完毕后，激活开始按钮
+            if (p1Choice && p2Choice) {
+                startBtn.disabled = false;
+            }
+        }
+
+        // 开始游戏
+        function startGame() {
+            // 隐藏选角界面
+            selectionScreen.style.display = 'none';
+            
+            // 设置玩家1的形象
+            cat1.src = catData[p1Choice].catImg;
+            paw1.src = catData[p1Choice].pawImg;
+            
+            // 设置玩家2的形象
+            cat2.src = catData[p2Choice].catImg;
+            paw2.src = catData[p2Choice].pawImg;
+
+            gameStarted = true;
+            resetGame();
+        }
+
+        // 返回选角界面
+        function returnToSelection() {
+            gameOverScreen.style.display = 'none';
+            selectionScreen.style.display = 'flex';
+            gameStarted = false;
+            
+            // 重置选择状态（可选）
+            /*
+            p1Choice = null;
+            p2Choice = null;
+            document.querySelectorAll('.option').forEach(el => el.classList.remove('selected'));
+            document.getElementById('p1-selected').innerText = '等待选择...';
+            document.getElementById('p1-selected').style.color = '#888';
+            document.getElementById('p2-selected').innerText = '等待选择...';
+            document.getElementById('p2-selected').style.color = '#888';
+            startBtn.disabled = true;
+            */
+        }
+
+        function updateHealthColor(bar, hp) {
+            if (hp > 50) {
+                bar.style.backgroundColor = '#4CAF50'; // 绿色
+            } else if (hp > 20) {
+                bar.style.backgroundColor = '#FFC107'; // 黄色
+            } else {
+                bar.style.backgroundColor = '#ff4d4d'; // 红色
+            }
+        }
+
+        function updateHealth() {
+            hpBar1.style.width = hp1 + '%';
+            hpText1.innerText = hp1 + ' / 100';
+            updateHealthColor(hpBar1, hp1);
+            
+            hpBar2.style.width = hp2 + '%';
+            hpText2.innerText = hp2 + ' / 100';
+            updateHealthColor(hpBar2, hp2);
+
+            if (hp1 <= 0 || hp2 <= 0) {
+                gameOver = true;
+                setTimeout(() => {
+                    gameOverScreen.style.display = 'flex';
+                    if (hp1 <= 0 && hp2 <= 0) {
+                        winnerText.innerText = "平局！🙀";
+                    } else if (hp1 <= 0) {
+                        winnerText.innerText = "右边玩家获胜！🎉";
+                    } else {
+                        winnerText.innerText = "左边玩家获胜！🎉";
+                    }
+                }, 300);
+            }
+        }
+
+        document.addEventListener('keydown', function(event) {
+            if (!gameStarted || gameOver) return;
+
+            const key = event.key.toLowerCase();
+
+            if (key === 'a') {
+                if (!isAnimating1) {
+                    isAnimating1 = true;
+                    paw1.classList.add('attack-left');
+                    
+                    hp2 = Math.max(0, hp2 - 10);
+                    updateHealth();
+
+                    setTimeout(() => {
+                        paw1.classList.remove('attack-left');
+                        isAnimating1 = false;
+                    }, 500);
+                }
+            } else if (key === 'd') {
+                if (!isAnimating2) {
+                    isAnimating2 = true;
+                    paw2.classList.add('attack-right');
+                    
+                    hp1 = Math.max(0, hp1 - 10);
+                    updateHealth();
+
+                    setTimeout(() => {
+                        paw2.classList.remove('attack-right');
+                        isAnimating2 = false;
+                    }, 500);
+                }
+            }
+        });
+
+        function resetGame() {
+            hp1 = 100;
+            hp2 = 100;
+            gameOver = false;
+            gameOverScreen.style.display = 'none';
+            updateHealth();
+        }
+    </script>
+</body>
+</html>

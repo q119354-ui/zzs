@@ -1,0 +1,9 @@
+uploads
+__pycache__
+*.pyc
+.git
+.gitignore
+*.md
+run.bat
+run.sh
+server.cmd

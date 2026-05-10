@@ -3,7 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { PawPrint, Home, Heart, Map, Route, User, Menu, X, MessageSquare } from "lucide-react"
+import { PawPrint, Home, Heart, Map, Route, User, Menu, X, MessageSquare, Gamepad2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useAuthStore } from "@/stores/auth"
 import { Button } from "@/components/ui/button"
@@ -14,6 +14,7 @@ const navItems = [
   { href: "/walk", label: "遛宠", icon: Map },
   { href: "/walk/routes", label: "路线", icon: Route },
   { href: "/posts", label: "动态", icon: MessageSquare },
+  { href: "/games", label: "游戏", icon: Gamepad2 },
 ]
 
 export function Navbar() {

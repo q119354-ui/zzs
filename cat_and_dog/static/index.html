@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>宠物联机对决</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <div class="bg-pattern" aria-hidden="true"></div>
+    <main class="shell">
+      <header class="hero">
+        <h1>宠物联机对决</h1>
+        <p class="tagline">
+          实时对战，手机与电脑可同时玩（同一 WiFi 下用手机打开本页地址）。程序可放在任意文件夹，Windows 双击
+          <strong>run.bat</strong> 或 <strong>server.cmd</strong> 启动。
+        </p>
+      </header>
+
+      <section id="lobby" class="panel">
+        <div class="field">
+          <label for="name">昵称</label>
+          <input id="name" type="text" maxlength="20" placeholder="例如：小火龙" autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="avatar">宠物图片（JPG / PNG）</label>
+          <input id="avatar" type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" />
+          <p id="upload-hint" class="hint">请先选择图片并等待上传完成</p>
+        </div>
+        <div class="field">
+          <label for="ai-wait-sec">无人加入时，等待多少秒后由电脑出战（5–300 秒）</label>
+          <input id="ai-wait-sec" type="number" min="5" max="300" step="1" value="30" />
+          <p class="hint">仅「创建房间」时生效；加入他人房间时使用房主设定。</p>
+        </div>
+        <div class="row">
+          <button type="button" id="btn-create" class="btn primary">创建房间</button>
+          <button type="button" id="btn-join" class="btn">加入房间</button>
+        </div>
+        <div id="room-row" class="field hidden">
+          <label for="room-id">房间号</label>
+          <div class="room-line">
+            <input id="room-id" type="text" maxlength="6" placeholder="6 位" />
+            <button type="button" id="btn-connect" class="btn primary">进入对战</button>
+          </div>
+        </div>
+        <p id="lobby-msg" class="msg" role="status"></p>
+        <p id="share-url-line" class="share-line hidden" role="note"></p>
+      </section>
+
+      <section id="battle" class="panel hidden">
+        <div class="battle-top">
+          <div class="pill">房间 <strong id="disp-room"></strong></div>
+          <div id="conn-pill" class="pill muted">连接中…</div>
+        </div>
+
+        <div class="battle-stage">
+          <div class="fx-layer" id="fx-layer" aria-hidden="true"></div>
+          <div class="stage-ground">
+            <div class="stage-col">
+              <div class="hp-block">
+                <div class="name-tag"><span id="you-name"></span> · 你</div>
+                <div class="hp-bar"><div id="you-hp-fill" class="hp-fill"></div></div>
+                <div class="hp-text"><span id="you-hp"></span> / 100</div>
+              </div>
+              <div id="actor-you" class="pet-actor">
+                <div id="shield-you" class="shield-bubble hidden" aria-hidden="true"></div>
+                <div class="pet-shadow"></div>
+                <div class="pet-img-ring">
+                  <img id="you-img" class="pet-face" alt="你的宠物" />
+                </div>
+                <div id="float-you" class="float-anchor"></div>
+              </div>
+            </div>
+            <div class="stage-vs">
+              <span class="vs-badge">VS</span>
+              <p class="mode-hint">实时 · 冷却制</p>
+            </div>
+            <div class="stage-col stage-col-op">
+              <div class="hp-block">
+                <div class="name-tag"><span id="op-name"></span> · 对手</div>
+                <div class="hp-bar"><div id="op-hp-fill" class="hp-fill op"></div></div>
+                <div class="hp-text"><span id="op-hp"></span> / 100</div>
+              </div>
+              <div id="actor-op" class="pet-actor pet-actor-op">
+                <div id="shield-op" class="shield-bubble hidden" aria-hidden="true"></div>
+                <div class="pet-shadow"></div>
+                <div class="pet-img-ring">
+                  <img id="op-img" class="pet-face" alt="对手宠物" />
+                </div>
+                <div id="float-op" class="float-anchor"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="wait-line" class="banner">等待对手加入…</div>
+        <div id="action-panel" class="actions hidden">
+          <p class="round-label">技能（独立冷却，随时可放）</p>
+          <div class="skill-row">
+            <button type="button" class="skill attack" data-skill="attack" title="约 1.2s 冷却">
+              <span class="sk-label">⚔ 攻击</span>
+              <span class="sk-cd" data-cd-for="attack"></span>
+            </button>
+            <button type="button" class="skill defend" data-skill="defend" title="约 2s 冷却，减伤持续 2.4s">
+              <span class="sk-label">🛡 防御</span>
+              <span class="sk-cd" data-cd-for="defend"></span>
+            </button>
+            <button type="button" class="skill heal" data-skill="heal" title="约 2.8s 冷却">
+              <span class="sk-label">💚 治疗</span>
+              <span class="sk-cd" data-cd-for="heal"></span>
+            </button>
+          </div>
+        </div>
+        <ul id="log" class="log" aria-live="polite"></ul>
+        <div class="footer-actions">
+          <button type="button" id="btn-rematch" class="btn hidden">再来一局</button>
+          <button type="button" id="btn-leave" class="btn ghost">离开房间</button>
+        </div>
+      </section>
+    </main>
+    <script src="/static/game.js"></script>
+  </body>
+</html>

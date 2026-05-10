@@ -1,0 +1,10 @@
+# Render Blueprint: 连接 Git 仓库后在 Render 面板用此文件一键部署，得到公网 https 地址
+# https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: pet-battle
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: oregon
+    healthCheckPath: /

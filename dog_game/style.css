@@ -1,0 +1,310 @@
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Comic Sans MS', 'Chalkboard SE', 'Microsoft YaHei', sans-serif;
+    background-color: #333;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    overflow: hidden;
+}
+
+#game-container {
+    width: 1280px;
+    height: 720px;
+    background-color: #fcebd5; /* Base color like the paper in the image */
+    position: relative;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+    overflow: hidden;
+}
+
+/* 屏幕切换 */
+.screen {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: none;
+    flex-direction: column;
+}
+
+.screen.active {
+    display: flex;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* 准备界面 */
+#setup-screen {
+    justify-content: center;
+    align-items: center;
+    background: #f4d09c;
+    color: #5c3a21;
+}
+
+#setup-screen h1 {
+    font-size: 4rem;
+    margin-bottom: 20px;
+    text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+}
+
+.player-setup {
+    display: flex;
+    gap: 40px;
+    margin: 30px 0;
+}
+
+.player-card {
+    background: rgba(255,255,255,0.6);
+    padding: 20px;
+    border-radius: 15px;
+    border: 3px solid #d49a6a;
+    text-align: center;
+}
+
+.player-card h2 {
+    margin-bottom: 15px;
+}
+
+select {
+    padding: 10px;
+    font-size: 1.1rem;
+    border-radius: 8px;
+    border: 2px solid #a36b40;
+    width: 250px;
+    outline: none;
+}
+
+.avatar-selection {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 15px;
+}
+
+.avatar-btn {
+    padding: 5px 10px;
+    border: 2px solid #a36b40;
+    border-radius: 8px;
+    background-color: #fff;
+    cursor: pointer;
+    font-weight: bold;
+    color: #5c3a21;
+    transition: all 0.2s;
+}
+
+.avatar-btn:hover {
+    background-color: #fcebd5;
+}
+
+.avatar-btn.active {
+    background-color: #ff9800;
+    color: #fff;
+    border-color: #cc7a00;
+    transform: scale(1.1);
+}
+
+button {
+    padding: 15px 40px;
+    font-size: 1.5rem;
+    font-weight: bold;
+    background-color: #ff9800;
+    color: white;
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #cc7a00;
+    transition: transform 0.1s, box-shadow 0.1s;
+    font-family: inherit;
+}
+
+button:active {
+    transform: translateY(5px);
+    box-shadow: 0 0 0 #cc7a00;
+}
+
+.note {
+    margin-top: 30px;
+    font-size: 0.9rem;
+    color: #885533;
+}
+
+/* 对战界面 */
+#battle-screen {
+    /* 简易的卡通公园背景渐变和颜色 */
+    background: linear-gradient(to bottom, #a1d4e6 0%, #a1d4e6 40%, #f4d09c 40%, #e0b07a 100%);
+}
+
+.top-hud {
+    display: flex;
+    justify-content: space-between;
+    padding: 20px 40px;
+    background: rgba(0, 0, 0, 0.4);
+    color: white;
+    font-weight: bold;
+    height: 140px;
+}
+
+.player-hud {
+    width: 40%;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.p2-hud {
+    align-items: flex-end;
+}
+
+.p2-hud .hp-bar-container, .p2-hud .vol-bar-container {
+    transform: scaleX(-1);
+}
+
+.hp-label, .vol-label {
+    font-size: 1.2rem;
+    text-shadow: 1px 1px 2px black;
+}
+
+.hp-bar-container {
+    width: 100%;
+    height: 25px;
+    background: #555;
+    border: 3px solid #222;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.hp-bar {
+    width: 100%;
+    height: 100%;
+    background: #4caf50;
+    transition: width 0.3s ease-out;
+}
+
+.vol-bar-container {
+    width: 100%;
+    height: 15px;
+    background: #333;
+    border: 2px solid #111;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: 5px;
+}
+
+.vol-bar {
+    width: 0%;
+    height: 100%;
+    background: #ffeb3b;
+    transition: width 0.1s;
+}
+
+.center-hud {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 20%;
+}
+
+#vs-text {
+    font-size: 3rem;
+    color: #ff9800;
+    text-shadow: 2px 2px 4px #000;
+}
+
+#countdown {
+    font-size: 6rem;
+    color: #fff;
+    text-shadow: 3px 3px 6px #000;
+    position: absolute;
+    top: 30%;
+    z-index: 10;
+}
+
+/* 场景与角色 */
+.scene {
+    flex: 1;
+    position: relative;
+}
+
+.dog {
+    position: absolute;
+    bottom: 100px;
+    transition: transform 0.1s;
+    width: 250px;
+    height: 250px;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+}
+
+.dog-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    /* 取消 multiply 混合模式，因为现在是透明 PNG 了 */
+}
+
+.dog-left {
+    left: 15%;
+}
+
+.dog-right {
+    right: 15%;
+}
+
+/* 受击动画效果 */
+.dog.hit {
+    filter: brightness(0.5) sepia(1) hue-rotate(-50deg) saturate(5);
+    transform: scale(0.9) translateY(10px);
+}
+
+.damage-text {
+    position: absolute;
+    top: -40px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 2.5rem;
+    color: #ff3333;
+    font-weight: bold;
+    text-shadow: 2px 2px 0 #fff, -2px -2px 0 #fff, 2px -2px 0 #fff, -2px 2px 0 #fff;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.damage-text.show {
+    animation: floatUp 1s ease-out forwards;
+}
+
+@keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    50% { transform: translate(-50%, -30px) scale(1.2); }
+    100% { opacity: 0; transform: translate(-50%, -60px) scale(1); }
+}
+
+/* 结算面板 */
+#result-overlay {
+    position: absolute;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    z-index: 100;
+}
+
+#result-text {
+    font-size: 4rem;
+    color: #ffeb3b;
+    margin-bottom: 40px;
+    text-shadow: 3px 3px 0 #000;
+}

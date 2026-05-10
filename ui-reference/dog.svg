@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-200 -180 400 360" width="180" height="162">
+  <style>
+    .dog-stroke { fill: none; stroke: black; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .dog-fill { fill: black; }
+  </style>
+  
+  <!-- ???? -->
+  <path class="dog-stroke" d="M -80 80 A 100 100 0 0 1 80 80 A 100 100 0 0 1 -80 80" />
+  
+  <!-- ??? -->
+  <path class="dog-stroke" d="M -80 80 A 40 40 0 1 1 -80 0 A 20 20 0 1 1 -80 80" />
+  
+  <!-- ??? -->
+  <path class="dog-stroke" d="M 60 80 A 40 40 0 1 0 60 0 A 20 20 0 1 0 60 80" />
+  
+  <!-- ?? -->
+  <circle class="dog-fill" cx="-35" cy="30" r="8" />
+  <circle class="dog-fill" cx="10" cy="20" r="8" />
+  
+  <!-- ?? -->
+  <circle class="dog-fill" cx="-10" cy="0" r="12" />
+  
+  <!-- ?? -->
+  <path class="dog-stroke" d="M 20 -20 L 5 -55" />
+  
+  <!-- ?? -->
+  <path class="dog-stroke" d="
+    M -60 -20 L -60 -120
+    L 0 -120 L 0 -80
+    L 20 -80 L 20 -60
+    L 40 -60 L 40 -20
+    L 100 -20 L 100 20
+    L 60 20 L 60 -60
+    L 40 -60 L 40 -20
+    L -60 -20" />
+  
+  <!-- ?? -->
+  <path class="dog-stroke" d="M 100 0 Q 140 -20 140 30 Q 140 80 90 70" />
+</svg>
