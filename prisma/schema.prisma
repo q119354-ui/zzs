@@ -1,0 +1,171 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  password  String
+  nickname  String?
+  avatar    String?
+  location  String?
+  bio       String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  pets       Pet[]
+  posts      Post[]
+  comments   Comment[]
+  questions  Question[]
+  answers    Answer[]
+  walkRoutes WalkRoute[]
+  matches    Match[]
+  likes      Like[]
+  followers  Follow[] @relation("following")
+  following  Follow[] @relation("follower")
+}
+
+model Pet {
+  id         String   @id @default(cuid())
+  ownerId    String
+  name       String
+  species    String   // cat, dog
+  breed      String
+  age        Int
+  gender     String   // male, female
+  personality String?
+  photo      String?
+  health     String?
+  description String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  owner       User    @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  matches     Match[]
+  targetedBy  Match[] @relation("targetPet")
+}
+
+model Post {
+  id        String   @id @default(cuid())
+  authorId  String
+  content   String
+  images    String?
+  likesCount Int     @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author   User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments Comment[]
+  likes    Like[]
+}
+
+model Comment {
+  id         String   @id @default(cuid())
+  postId     String?
+  questionId String?
+  answerId   String?
+  authorId   String
+  content    String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  post     Post?     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  question Question? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answer   Answer?   @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  author   User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model Question {
+  id        String   @id @default(cuid())
+  authorId  String
+  title     String
+  content   String
+  category  String?
+  views     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  author   User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  answers  Answer[]
+  comments Comment[]
+  likes    Like[]
+}
+
+model Answer {
+  id         String   @id @default(cuid())
+  questionId String
+  authorId   String
+  content    String
+  isAIBot    Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  question Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  author   User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments Comment[]
+  likes    Like[]
+}
+
+model WalkRoute {
+  id          String   @id @default(cuid())
+  authorId    String
+  title       String
+  location    String
+  latitude    Float?
+  longitude   Float?
+  time        DateTime?
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  author User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+}
+
+model Match {
+  id        String   @id @default(cuid())
+  userId    String
+  petId     String
+  targetPetId String
+  status    String   @default("pending") // pending, liked, matched
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user       User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pet        Pet  @relation(fields: [petId], references: [id], onDelete: Cascade)
+  targetPet  Pet  @relation("targetPet", fields: [targetPetId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, petId, targetPetId])
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+}
+
+model Like {
+  id         String   @id @default(cuid())
+  userId     String
+  postId     String?
+  questionId String?
+  answerId   String?
+  createdAt  DateTime @default(now())
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post     Post?     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  question Question? @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answer   Answer?   @relation(fields: [answerId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId, questionId, answerId])
+}
