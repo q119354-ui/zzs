@@ -24,7 +24,7 @@
 
 `prisma/dev.db` 已入库并带 8 只宠物、5 条动态、4 条路线的种子数据，所以 Codespaces 一起来就是有内容的站点，不需要再 seed。
 
-仓库还带了 `.github/workflows/ci.yml`：每次 push 自动跑「装依赖 → prisma generate → db push → next build」，构建状态直接显示在仓库首页。
+想要构建徽章可以启用 CI：把 `docs/ci.yml.example` 复制回 `.github/workflows/ci.yml` 即可（推送工作流文件需要 token 额外具备 `Workflows` 权限，不影响站点运行）。
 
 ## 仓库
 
@@ -38,7 +38,7 @@ git add -A && git commit -m "说明"
 git push
 ```
 
-默认分支是 `main`，`git push` 会触发 CI 自动构建。
+默认分支是 `main`。
 
 
 ---
