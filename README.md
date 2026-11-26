@@ -35,8 +35,10 @@
 ```bash
 cd pawpal
 git add -A && git commit -m "说明"
-git push
+GH_TOKEN=<token> bash scripts/publish.sh q119354-ui/zzs
 ```
+
+（`git push` 直接走 origin 也行，只是要手动输入账号和 token；`publish.sh` 会用 Basic 认证头推，不把 token 写进 `.git/config`。token 需要 `Contents: Read and write`。）
 
 默认分支是 `main`。
 
