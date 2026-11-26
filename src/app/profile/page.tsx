@@ -1,61 +1,112 @@
 "use client"
 
-import { useAuthStore } from "@/stores/auth"
+import { useEffect, useState } from "react"
+import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Plus, Settings, Heart, PawPrint } from "lucide-react"
+import { LogIn, Settings, Heart, Loader2, MapPin } from "lucide-react"
+import { useAuthStore } from "@/stores/auth"
+import { api, formatDate } from "@/lib/api"
 
-const demoPosts = [
-  {
-    id: "1",
-    content: "今天带豆豆去了公园，它在草地上滚了好几圈，笑死我了！",
-    createdAt: "2026-05-10T10:30:00Z",
-    likesCount: 42,
-    _count: { comments: 8 },
-  },
-  {
-    id: "3",
-    content: "新手养狗必看！旺财的日常护理经验分享...",
-    createdAt: "2026-05-08T09:00:00Z",
-    likesCount: 156,
-    _count: { comments: 23 },
-  },
-]
-
-const demoPets = [
-  {
-    id: "1",
-    name: "豆豆",
-    species: "dog",
-    breed: "金毛寻回犬",
-    age: 3,
-    photo: "https://images.unsplash.com/photo-1552053831-71594a27632d?w=300&h=300&fit=crop",
-  },
-]
-
-const demoLikes = [
-  {
-    id: "1",
-    pet: { id: "2", name: "奶茶", breed: "英国短毛猫", photo: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=300&h=300&fit=crop" },
-  },
-  {
-    id: "2",
-    pet: { id: "4", name: "小白", breed: "波斯猫", photo: "https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=300&h=300&fit=crop" },
-  },
-]
+interface ProfileData {
+  user: {
+    id: string
+    username: string
+    nickname: string | null
+    avatar: string | null
+    bio: string | null
+    location: string | null
+    createdAt: string
+    _count: { posts: number; pets: number; followers: number; following: number }
+  }
+  posts: {
+    id: string
+    content: string
+    createdAt: string
+    likesCount: number
+    _count: { comments: number; likes: number }
+  }[]
+  pets: {
+    id: string
+    name: string
+    species: string
+    breed: string
+    age: number
+    photo: string | null
+  }[]
+  likedPets: {
+    id: string
+    targetPet: { id: string; name: string; photo: string | null; breed: string; species: string }
+  }[]
+}
 
 export default function MyProfilePage() {
-  const { user } = useAuthStore()
+  const { logout } = useAuthStore()
+  const [data, setData] = useState<ProfileData | null>(null)
+  const [loading, setLoading] = useState(true)
 
-  // 如果已登录，显示用户信息；否则显示演示数据
-  const displayUser = user || {
-    id: "1",
-    username: "铲屎官小王",
-    nickname: "小王",
-    avatar: null,
+  useEffect(() => {
+    let cancelled = false
+
+    async function load() {
+      setLoading(true)
+      try {
+        const me = await api<{ id: string } | null>("/api/auth/me")
+        if (!me) {
+          if (!cancelled) setData(null)
+          return
+        }
+        const profile = await api<ProfileData>(`/api/users/${me.id}`)
+        if (!cancelled) setData(profile)
+      } catch {
+        if (!cancelled) setData(null)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-24 text-gray-500 gap-2">
+        <Loader2 className="h-5 w-5 animate-spin" />
+        加载中...
+      </div>
+    )
   }
+
+  if (!data) {
+    return (
+      <div className="container mx-auto py-16 px-4 max-w-md">
+        <Card>
+          <CardContent className="p-8 text-center space-y-4">
+            <p className="text-gray-600">登录后就能看到自己的主页、宠物和收藏啦</p>
+            <div className="flex gap-3 justify-center">
+              <Link href="/login">
+                <Button>
+                  <LogIn className="h-4 w-4 mr-2" />
+                  去登录
+                </Button>
+              </Link>
+              <Link href="/register">
+                <Button variant="outline">注册账号</Button>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  const { user: profile, posts, pets, likedPets } = data
+  const displayUser = profile
 
   return (
     <div className="container mx-auto py-6 sm:py-8 px-4 max-w-4xl">
@@ -73,19 +124,39 @@ export default function MyProfilePage() {
                   <h1 className="text-xl sm:text-2xl font-bold">{displayUser.nickname || displayUser.username}</h1>
                   <p className="text-gray-500 text-sm">@{displayUser.username}</p>
                 </div>
-                <Button variant="outline" size="sm" className="w-full sm:w-auto">
-                  <Settings className="h-4 w-4 sm:mr-2" />
-                  <span className="sm:hidden">编辑</span>
-                  <span className="hidden sm:inline">编辑资料</span>
-                </Button>
+                <div className="flex gap-2 w-full sm:w-auto">
+                  <Button variant="outline" size="sm" className="flex-1 sm:flex-none" disabled title="资料编辑即将上线">
+                    <Settings className="h-4 w-4 sm:mr-2" />
+                    <span className="sm:hidden">编辑</span>
+                    <span className="hidden sm:inline">编辑资料</span>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="flex-1 sm:flex-none text-gray-500"
+                    onClick={() => {
+                      logout()
+                      document.cookie = "token=; path=/; max-age=0"
+                      window.location.href = "/"
+                    }}
+                  >
+                    退出登录
+                  </Button>
+                </div>
               </div>
               <p className="text-gray-600 text-sm sm:text-base mb-3 sm:mb-4">
-                {user ? "这个人很懒，什么都没有留下" : "演示账号：铲屎官小王"}
+                {profile.bio || "这个人很懒，什么都没有留下"}
               </p>
+              {profile.location && (
+                <p className="text-gray-500 text-xs sm:text-sm mb-2 flex items-center justify-center sm:justify-start gap-1">
+                  <MapPin className="h-3.5 w-3.5" />
+                  {profile.location}
+                </p>
+              )}
               <div className="flex items-center justify-center sm:justify-start gap-4 sm:gap-6 text-sm">
-                <span><strong>{demoPosts.length}</strong> 动态</span>
-                <span><strong>0</strong> 粉丝</span>
-                <span><strong>0</strong> 关注</span>
+                <span><strong>{profile._count.posts}</strong> 动态</span>
+                <span><strong>{profile._count.followers}</strong> 粉丝</span>
+                <span><strong>{profile._count.following}</strong> 关注</span>
               </div>
             </div>
           </div>
@@ -94,74 +165,108 @@ export default function MyProfilePage() {
 
       <Tabs defaultValue="posts">
         <TabsList className="mb-4 w-full grid grid-cols-3">
-          <TabsTrigger value="posts" className="text-xs sm:text-sm">动态</TabsTrigger>
-          <TabsTrigger value="pets" className="text-xs sm:text-sm">宠物</TabsTrigger>
-          <TabsTrigger value="likes" className="text-xs sm:text-sm">收藏</TabsTrigger>
+          <TabsTrigger value="posts" className="text-xs sm:text-sm">动态 ({posts.length})</TabsTrigger>
+          <TabsTrigger value="pets" className="text-xs sm:text-sm">宠物 ({pets.length})</TabsTrigger>
+          <TabsTrigger value="likes" className="text-xs sm:text-sm">收藏 ({likedPets.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="posts">
           <div className="space-y-3 sm:space-y-4">
-            {demoPosts.map((post) => (
-              <Card key={post.id}>
-                <CardContent className="p-4 sm:p-6">
-                  <p className="text-gray-700 whitespace-pre-wrap mb-2 text-sm sm:text-base">{post.content}</p>
-                  <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500">
-                    <span>{new Date(post.createdAt).toLocaleDateString("zh-CN")}</span>
-                    <span className="flex items-center gap-1">
-                      <Heart className="h-3 w-3" /> {post.likesCount}
-                    </span>
-                    <span>评论 {post._count.comments}</span>
-                  </div>
+            {posts.length === 0 ? (
+              <Card>
+                <CardContent className="p-8 text-center text-gray-500">
+                  还没有发布过动态，
+                  <Link href="/posts" className="text-orange-500 hover:underline">去发一条</Link>
                 </CardContent>
               </Card>
-            ))}
+            ) : (
+              posts.map((post) => (
+                <Link key={post.id} href={`/posts/${post.id}`}>
+                  <Card className="hover:shadow-md transition-shadow">
+                    <CardContent className="p-4 sm:p-6">
+                      <p className="text-gray-700 whitespace-pre-wrap mb-2 text-sm sm:text-base line-clamp-4">{post.content}</p>
+                      <div className="flex items-center gap-3 sm:gap-4 text-xs sm:text-sm text-gray-500">
+                        <span>{formatDate(post.createdAt)}</span>
+                        <span className="flex items-center gap-1">
+                          <Heart className="h-3 w-3" /> {post.likesCount}
+                        </span>
+                        <span>评论 {post._count.comments}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </Link>
+              ))
+            )}
           </div>
         </TabsContent>
 
         <TabsContent value="pets">
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-            {demoPets.map((pet) => (
-              <Card key={pet.id} className="overflow-hidden">
-                <div className="aspect-square relative bg-gray-100">
-                  <img
-                    src={pet.photo}
-                    alt={pet.name}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute top-2 left-2 bg-white/90 text-xs px-2 py-0.5 rounded-lg">
-                    {pet.species === "dog" ? "🐶" : "🐱"}
+          {pets.length === 0 ? (
+            <Card>
+              <CardContent className="p-8 text-center text-gray-500">还没有添加宠物档案</CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+              {pets.map((pet) => (
+                <Card key={pet.id} className="overflow-hidden">
+                  <div className="aspect-square relative bg-gray-100">
+                    {pet.photo ? (
+                      <img src={pet.photo} alt={pet.name} className="w-full h-full object-cover" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-4xl">
+                        {pet.species === "dog" ? "🐶" : "🐱"}
+                      </div>
+                    )}
+                    <div className="absolute top-2 left-2 bg-white/90 text-xs px-2 py-0.5 rounded-lg">
+                      {pet.species === "dog" ? "🐶" : "🐱"}
+                    </div>
                   </div>
-                </div>
-                <CardContent className="p-3">
-                  <h3 className="font-semibold text-sm sm:text-base">{pet.name}</h3>
-                  <p className="text-xs text-gray-500 truncate">{pet.breed} · {pet.age}岁</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                  <CardContent className="p-3">
+                    <h3 className="font-semibold text-sm sm:text-base">{pet.name}</h3>
+                    <p className="text-xs text-gray-500 truncate">{pet.breed} · {pet.age}岁</p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="likes">
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
-            {demoLikes.map((like) => (
-              <Card key={like.id} className="overflow-hidden">
-                <div className="aspect-square relative bg-gray-100">
-                  <img
-                    src={like.pet.photo}
-                    alt={like.pet.name}
-                    className="w-full h-full object-cover"
-                  />
-                  <div className="absolute top-2 right-2">
-                    <Heart className="h-4 w-4 sm:h-5 sm:w-5 fill-pink-500 text-pink-500" />
+          {likedPets.length === 0 ? (
+            <Card>
+              <CardContent className="p-8 text-center text-gray-500">
+                还没有收藏宠物，
+                <Link href="/match" className="text-orange-500 hover:underline">去相亲角看看</Link>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
+              {likedPets.map((like) => (
+                <Card key={like.id} className="overflow-hidden">
+                  <div className="aspect-square relative bg-gray-100">
+                    {like.targetPet.photo ? (
+                      <img
+                        src={like.targetPet.photo}
+                        alt={like.targetPet.name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-4xl">
+                        {like.targetPet.species === "dog" ? "🐶" : "🐱"}
+                      </div>
+                    )}
+                    <div className="absolute top-2 right-2">
+                      <Heart className="h-4 w-4 sm:h-5 sm:w-5 fill-pink-500 text-pink-500" />
+                    </div>
                   </div>
-                </div>
-                <CardContent className="p-3">
-                  <h3 className="font-semibold text-sm sm:text-base truncate">{like.pet.name}</h3>
-                  <p className="text-xs text-gray-500 truncate">{like.pet.breed}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                  <CardContent className="p-3">
+                    <h3 className="font-semibold text-sm sm:text-base truncate">{like.targetPet.name}</h3>
+                    <p className="text-xs text-gray-500 truncate">{like.targetPet.breed}</p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </TabsContent>
       </Tabs>
     </div>

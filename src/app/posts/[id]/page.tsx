@@ -1,101 +1,100 @@
 "use client"
 
-import { useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
 import { Card, CardContent } from "@/components/ui/card"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Heart, MessageCircle, Share2, ArrowLeft, Send } from "lucide-react"
+import { Heart, MessageCircle, Share2, ArrowLeft, Send, Loader2 } from "lucide-react"
+import { useAuthStore } from "@/stores/auth"
+import { api, formatDate, ApiError } from "@/lib/api"
 
-const demoPosts = [
-  {
-    id: "1",
-    content: "今天带豆豆去了公园，它在草地上滚了好几圈，笑死我了！还认识了一只可爱的小柴犬，两个小家伙玩得特别开心。",
-    images: "https://images.unsplash.com/photo-1552053831-71594a27632d?w=800&h=600&fit=crop",
-    likesCount: 42,
-    createdAt: "2026-05-10T10:30:00Z",
-    author: { id: "1", username: "铲屎官小王", nickname: "小王", avatar: null },
-    _count: { comments: 8, likes: 42 },
-  },
-  {
-    id: "2",
-    content: "奶茶今天终于愿意让我给它拍照了！平时都不配合，今天阳光正好，它窝在窗台上晒太阳的样子太可爱了。",
-    images: "https://images.unsplash.com/photo-1514888286974-6c03e2ca1dba?w=800&h=600&fit=crop",
-    likesCount: 78,
-    createdAt: "2026-05-09T15:20:00Z",
-    author: { id: "2", username: "猫奴日记", nickname: "猫奴", avatar: null },
-    _count: { comments: 15, likes: 78 },
-  },
-  {
-    id: "3",
-    content: "新手养狗必看！旺财的日常护理经验分享：\n1. 每天至少遛两次\n2. 定期刷牙\n3. 每月驱虫\n4. 注意饮食均衡\n\n养狗真的需要很多耐心，但看着它健康成长，一切都值得！",
-    images: null,
-    likesCount: 156,
-    createdAt: "2026-05-08T09:00:00Z",
-    author: { id: "3", username: "遛狗达人", nickname: "达人", avatar: null },
-    _count: { comments: 23, likes: 156 },
-  },
-  {
-    id: "4",
-    content: "带球球去了宠物咖啡厅！它遇到了好多小伙伴，玩得特别开心。不过回来之后就趴在地上不想动了，果然小短腿精力消耗得特别快。",
-    images: "https://images.unsplash.com/photo-1612536057832-2ff7ead58194?w=800&h=600&fit=crop",
-    likesCount: 89,
-    createdAt: "2026-05-07T14:45:00Z",
-    author: { id: "5", username: "柯基爱好者", nickname: "小柯", avatar: null },
-    _count: { comments: 12, likes: 89 },
-  },
-  {
-    id: "5",
-    content: "小白的第一次外出！虽然是只胆小的猫咪，但今天表现得很勇敢，在航空箱里一直好奇地往外看。下次尝试带它去草坪上走走。",
-    images: "https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=800&h=600&fit=crop",
-    likesCount: 203,
-    createdAt: "2026-05-06T18:30:00Z",
-    author: { id: "4", username: "萌宠日记", nickname: "萌萌", avatar: null },
-    _count: { comments: 31, likes: 203 },
-  },
-]
+interface PostDetail {
+  id: string
+  content: string
+  images: string | null
+  likesCount: number
+  createdAt: string
+  author: { id: string; username: string; nickname: string | null; avatar: string | null }
+  _count: { comments: number; likes: number }
+  liked: boolean
+}
 
-const demoComments = [
-  {
-    id: "1",
-    content: "太可爱了！想rua！",
-    createdAt: "2026-05-10T11:00:00Z",
-    author: { id: "2", username: "猫奴日记", nickname: "猫奴", avatar: null },
-  },
-  {
-    id: "2",
-    content: "我家宠物也超喜欢去公园！",
-    createdAt: "2026-05-10T11:30:00Z",
-    author: { id: "3", username: "遛狗达人", nickname: "达人", avatar: null },
-  },
-  {
-    id: "3",
-    content: "这是什么神仙宠物啊",
-    createdAt: "2026-05-10T12:00:00Z",
-    author: { id: "4", username: "萌宠日记", nickname: "萌萌", avatar: null },
-  },
-]
+interface CommentItem {
+  id: string
+  content: string
+  createdAt: string
+  author: { id: string; username: string; nickname: string | null; avatar: string | null }
+}
 
 export default function PostDetailPage() {
   const params = useParams()
   const router = useRouter()
+  const { user } = useAuthStore()
   const postId = params.id as string
+
+  const [post, setPost] = useState<PostDetail | null>(null)
+  const [comments, setComments] = useState<CommentItem[]>([])
+  const [loading, setLoading] = useState(true)
+  const [notFound, setNotFound] = useState(false)
   const [commentContent, setCommentContent] = useState("")
-  const [isLiked, setIsLiked] = useState(false)
-  const [comments, setComments] = useState(demoComments)
+  const [sending, setSending] = useState(false)
 
-  const post = demoPosts.find((p) => p.id === postId)
+  const load = useCallback(async () => {
+    setLoading(true)
+    try {
+      const [postData, commentData] = await Promise.all([
+        api<PostDetail>(`/api/posts/${postId}`),
+        api<CommentItem[]>(`/api/posts/${postId}/comments`),
+      ])
+      setPost(postData)
+      setComments(commentData)
+    } catch {
+      setNotFound(true)
+    } finally {
+      setLoading(false)
+    }
+  }, [postId])
 
-  const handleLike = () => {
-    if (!isLiked) {
-      setIsLiked(true)
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const handleLike = async () => {
+    if (!post) return
+    if (!user) {
+      router.push("/login")
+      return
+    }
+    const nextLiked = !post.liked
+    setPost({
+      ...post,
+      liked: nextLiked,
+      likesCount: post.likesCount + (nextLiked ? 1 : -1),
+    })
+    try {
+      const res = await api<{ liked: boolean }>(`/api/posts/${post.id}/like`, {
+        method: "POST",
+      })
+      setPost((prev) => (prev ? { ...prev, liked: res.liked } : prev))
+    } catch {
+      setPost((prev) =>
+        prev
+          ? {
+              ...prev,
+              liked: !prev.liked,
+              likesCount: prev.likesCount + (prev.liked ? -1 : 1),
+            }
+          : prev
+      )
     }
   }
 
   const handleShare = async () => {
-    if (post && navigator.share) {
+    if (!post) return
+    if (navigator.share) {
       try {
         await navigator.share({
           title: `${post.author.nickname || post.author.username}的动态`,
@@ -105,26 +104,48 @@ export default function PostDetailPage() {
       } catch {
         // 用户取消分享
       }
-    } else if (post) {
-      navigator.clipboard.writeText(window.location.href)
+    } else {
+      await navigator.clipboard.writeText(window.location.href)
       alert("链接已复制到剪贴板")
     }
   }
 
-  const handleComment = (e: React.FormEvent) => {
+  const handleComment = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!commentContent.trim()) return
-    const newComment = {
-      id: Date.now().toString(),
-      content: commentContent,
-      createdAt: new Date().toISOString(),
-      author: { id: "current", username: "当前用户", nickname: "我", avatar: null },
+
+    setSending(true)
+    try {
+      const created = await api<CommentItem>(`/api/posts/${postId}/comments`, {
+        method: "POST",
+        body: JSON.stringify({ content: commentContent.trim() }),
+      })
+      setComments((prev) => [...prev, created])
+      setPost((prev) =>
+        prev ? { ...prev, _count: { ...prev._count, comments: prev._count.comments + 1 } } : prev
+      )
+      setCommentContent("")
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        router.push("/login")
+        return
+      }
+      alert(err instanceof Error ? err.message : "评论失败")
+    } finally {
+      setSending(false)
     }
-    setComments([...comments, newComment])
-    setCommentContent("")
   }
 
-  if (!post) {
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center py-24 text-gray-500 gap-2">
+        <Loader2 className="h-5 w-5 animate-spin" />
+        加载中...
+      </div>
+    )
+  }
+
+  if (notFound || !post) {
     return (
       <div className="container mx-auto py-6 sm:py-8 px-4 max-w-4xl">
         <Card>
@@ -196,15 +217,14 @@ export default function PostDetailPage() {
             <Button
               variant="ghost"
               size="sm"
-              className={`gap-2 ${isLiked ? "text-pink-500" : "text-gray-500 hover:text-pink-500"}`}
+              className={`gap-2 ${post.liked ? "text-pink-500" : "text-gray-500 hover:text-pink-500"}`}
               onClick={handleLike}
-              disabled={isLiked}
             >
               <Heart
-                className={`h-5 w-5 ${isLiked ? "fill-pink-500" : ""}`}
+                className={`h-5 w-5 ${post.liked ? "fill-pink-500" : ""}`}
               />
-              <span>{isLiked ? "已喜欢" : "喜欢"}</span>
-              <span>({post.likesCount + (isLiked ? 1 : 0)})</span>
+              <span>{post.liked ? "已喜欢" : "喜欢"}</span>
+              <span>({post.likesCount})</span>
             </Button>
             <Button
               variant="ghost"
@@ -238,20 +258,20 @@ export default function PostDetailPage() {
             <div className="flex gap-3">
               <Avatar className="h-10 w-10 shrink-0">
                 <AvatarFallback className="bg-orange-100 text-orange-600">
-                  我
+                  {user?.nickname?.[0] || user?.username?.[0] || "我"}
                 </AvatarFallback>
               </Avatar>
               <div className="flex-1 flex gap-2">
                 <Input
                   value={commentContent}
                   onChange={(e) => setCommentContent(e.target.value)}
-                  placeholder="写下你的评论..."
+                  placeholder={user ? "写下你的评论..." : "登录后即可评论"}
                   className="flex-1"
                 />
                 <Button
                   type="submit"
                   size="icon"
-                  disabled={!commentContent.trim()}
+                  disabled={!commentContent.trim() || sending}
                   className="shrink-0"
                 >
                   <Send className="h-4 w-4" />
@@ -283,7 +303,7 @@ export default function PostDetailPage() {
                           {comment.author.nickname || comment.author.username}
                         </span>
                         <span className="text-xs text-gray-400">
-                          {new Date(comment.createdAt).toLocaleDateString("zh-CN")}
+                          {formatDate(comment.createdAt)}
                         </span>
                       </div>
                       <p className="text-gray-700 text-sm">{comment.content}</p>

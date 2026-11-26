@@ -1,11 +1,12 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { PawPrint, Home, Heart, Map, Route, User, Menu, X, MessageSquare, Gamepad2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useAuthStore } from "@/stores/auth"
+import { clearTokenCookie } from "@/lib/api"
 import { Button } from "@/components/ui/button"
 
 const navItems = [
@@ -20,10 +21,11 @@ const navItems = [
 export function Navbar() {
   const pathname = usePathname()
   const router = useRouter()
-  const { user, logout } = useAuthStore()
+  const { user, logout, setAuth } = useAuthStore()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   const handleLogout = () => {
+    clearTokenCookie()
     logout()
     router.push("/")
     router.refresh()
@@ -33,6 +35,21 @@ export function Navbar() {
   const closeMobileMenu = () => {
     setIsMobileMenuOpen(false)
   }
+
+  // 刷新页面后如果 store 为空但 cookie 仍有效，向服务端确认登录状态
+  useEffect(() => {
+    if (user) return
+    let cancelled = false
+    fetch("/api/auth/me")
+      .then((res) => res.json())
+      .then((me) => {
+        if (!cancelled && me?.id) setAuth(me, "")
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [user, setAuth])
 
   return (
     <>

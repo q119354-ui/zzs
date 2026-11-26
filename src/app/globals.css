@@ -24,6 +24,8 @@
 }
 
 @theme inline {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
@@ -105,4 +107,54 @@
 
 .leaflet-pane {
   z-index: 2 !important;
+}
+
+/* ---- 项目自定义动画与断点（Tailwind v4 用 CSS 变量声明，v3 的 tailwind.config.ts 不再自动生效）---- */
+@theme {
+  --breakpoint-xs: 375px;
+  --animate-fadeIn: fadeIn 0.5s ease-out both;
+  --animate-scaleIn: scaleIn 0.3s ease-out both;
+  --animate-bounce-slow: bounceSlow 2.4s ease-in-out infinite;
+  --animate-slide-in: slideIn 0.25s ease-out both;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes bounceSlow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
 }

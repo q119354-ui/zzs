@@ -8,7 +8,13 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuthStore } from "@/stores/auth"
+import { api, setTokenCookie } from "@/lib/api"
 import { PawPrint } from "lucide-react"
+
+interface AuthResponse {
+  user: { id: string; username: string; nickname: string | null; avatar: string | null }
+  token: string
+}
 
 export default function LoginPage() {
   const router = useRouter()
@@ -22,23 +28,20 @@ export default function LoginPage() {
     setLoading(true)
     setError("")
 
-    // 模拟登录验证（静态 demo）
-    setTimeout(() => {
-      if (form.username && form.password) {
-        // 模拟登录成功
-        const mockUser = {
-          id: "1",
-          username: form.username,
-          nickname: form.username,
-          avatar: null,
-        }
-        setAuth(mockUser, "mock-token")
-        router.push("/")
-      } else {
-        setError("请输入用户名和密码")
-      }
+    try {
+      const data = await api<AuthResponse>("/api/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ username: form.username.trim(), password: form.password }),
+      })
+      setTokenCookie(data.token)
+      setAuth(data.user, data.token)
+      router.push("/posts")
+      router.refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "登录失败，请稍后再试")
+    } finally {
       setLoading(false)
-    }, 500)
+    }
   }
 
   return (
@@ -87,6 +90,9 @@ export default function LoginPage() {
               立即注册
             </Link>
           </div>
+          <p className="mt-3 text-center text-xs text-gray-400">
+            演示账号：demo / password123（alice、bob、carol 同密码）
+          </p>
         </CardContent>
       </Card>
     </div>

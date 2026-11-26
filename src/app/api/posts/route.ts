@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { verifyToken } from "@/lib/auth"
 
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url)
     const userId = searchParams.get("userId")
-    const limit = parseInt(searchParams.get("limit") || "20")
+    const limit = Math.min(parseInt(searchParams.get("limit") || "20") || 20, 100)
+
+    const token = req.cookies.get("token")?.value
+    const payload = token ? verifyToken(token) : null
 
     const where = userId ? { authorId: userId } : {}
 
@@ -19,7 +23,16 @@ export async function GET(req: NextRequest) {
       },
     })
 
-    return NextResponse.json(posts)
+    let likedIds = new Set<string>()
+    if (payload) {
+      const likes = await prisma.like.findMany({
+        where: { userId: payload.userId, postId: { in: posts.map((p) => p.id) } },
+        select: { postId: true },
+      })
+      likedIds = new Set(likes.map((l) => l.postId).filter((id): id is string => Boolean(id)))
+    }
+
+    return NextResponse.json(posts.map((post) => ({ ...post, liked: likedIds.has(post.id) })))
   } catch (error) {
     console.error("Get posts error:", error)
     return NextResponse.json({ error: "获取动态失败" }, { status: 500 })

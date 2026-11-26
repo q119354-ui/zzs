@@ -53,7 +53,7 @@ export async function POST(
     const comment = await prisma.comment.create({
       data: {
         postId,
-        authorId: user.id,
+        authorId: user.userId,
         content: content.trim(),
       },
       include: {

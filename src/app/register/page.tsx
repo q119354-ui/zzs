@@ -8,7 +8,13 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { useAuthStore } from "@/stores/auth"
+import { api, setTokenCookie } from "@/lib/api"
 import { PawPrint } from "lucide-react"
+
+interface AuthResponse {
+  user: { id: string; username: string; nickname: string | null; avatar: string | null }
+  token: string
+}
 
 export default function RegisterPage() {
   const router = useRouter()
@@ -26,22 +32,20 @@ export default function RegisterPage() {
     setLoading(true)
     setError("")
 
-    // 模拟注册（静态 demo）
-    setTimeout(() => {
-      if (form.username && form.password) {
-        const mockUser = {
-          id: Date.now().toString(),
-          username: form.username,
-          nickname: form.username,
-          avatar: null,
-        }
-        setAuth(mockUser, "mock-token")
-        router.push("/")
-      } else {
-        setError("请填写所有字段")
-      }
+    try {
+      const data = await api<AuthResponse>("/api/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ username: form.username.trim(), password: form.password }),
+      })
+      setTokenCookie(data.token)
+      setAuth(data.user, data.token)
+      router.push("/posts")
+      router.refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "注册失败，请稍后再试")
+    } finally {
       setLoading(false)
-    }, 500)
+    }
   }
 
   return (

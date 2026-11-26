@@ -8,7 +8,12 @@
     "dev:all": "concurrently \"npm run dev\" \"npm run dev:agent\"",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "start:local": "next start -H 0.0.0.0 -p 3000",
+    "seed": "tsx prisma/seed.ts",
+    "check": "node scripts/e2e-check.mjs",
+    "clean:test": "node scripts/clean-test-data.mjs",
+    "dev:forward": "next dev -H 0.0.0.0 -p 3000"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
@@ -54,5 +59,8 @@
     "tailwindcss": "^4",
     "tsx": "^4.19.0",
     "typescript": "^5"
+  },
+  "prisma": {
+    "seed": "tsx prisma/seed.ts"
   }
 }

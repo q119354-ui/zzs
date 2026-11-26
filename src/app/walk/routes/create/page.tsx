@@ -9,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { ArrowLeft, MapPin, Clock, PawPrint, Check } from "lucide-react"
 import { useAuthStore } from "@/stores/auth"
+import { api } from "@/lib/api"
 
 const difficulties = [
   { value: "easy", label: "轻松", description: "适合散步遛宠，路线平坦" },
@@ -23,6 +24,8 @@ export default function CreateRoutePage() {
   const [location, setLocation] = useState("")
   const [description, setDescription] = useState("")
   const [difficulty, setDifficulty] = useState("")
+  const [distance, setDistance] = useState("")
+  const [duration, setDuration] = useState("")
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -40,11 +43,25 @@ export default function CreateRoutePage() {
 
     setIsSubmitting(true)
 
-    // 模拟提交
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-
-    alert("路线创建成功！")
-    router.push("/walk/routes")
+    try {
+      const item = await api<{ id: string }>("/api/walk/routes", {
+        method: "POST",
+        body: JSON.stringify({
+          title: title.trim(),
+          location: location.trim(),
+          description: description.trim() || null,
+          difficulty: difficulties.find((d) => d.value === difficulty)?.label || null,
+          distance: distance.trim() || null,
+          duration: duration.trim() || null,
+        }),
+      })
+      router.push(`/walk/routes/${item.id}`)
+      router.refresh()
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "创建失败")
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   return (
@@ -125,6 +142,34 @@ export default function CreateRoutePage() {
                     <p className="text-xs text-gray-500">{item.description}</p>
                   </button>
                 ))}
+              </div>
+            </div>
+
+            {/* 距离与时长 */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="distance" className="flex items-center gap-2 mb-2">
+                  <MapPin className="h-4 w-4 text-purple-500" />
+                  路线长度
+                </Label>
+                <Input
+                  id="distance"
+                  value={distance}
+                  onChange={(e) => setDistance(e.target.value)}
+                  placeholder="例如：3.2km"
+                />
+              </div>
+              <div>
+                <Label htmlFor="duration" className="flex items-center gap-2 mb-2">
+                  <Clock className="h-4 w-4 text-amber-500" />
+                  预计时长
+                </Label>
+                <Input
+                  id="duration"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  placeholder="例如：45分钟"
+                />
               </div>
             </div>
 
