@@ -45,6 +45,17 @@ GH_TOKEN=<token> bash scripts/publish.sh q119354-ui/zzs
 
 ---
 
+## 本地常驻运行
+
+想让站点一直开着（关掉终端也不掉线）：
+
+```bash
+npm run serve:local     # 后台守护 + 崩溃自动重启，日志在 /tmp/pawpal-serve.log
+npm run serve:stop      # 停止
+```
+
+守护进程用 `setsid nohup` 起在后台，`next start` 退出时 10 秒内自动拉起；只有重启手机或关闭这个 Ubuntu 环境才会中断，重进后运行一次 `npm run serve:local` 即可。
+
 ## 一键启动
 
 ```bash
