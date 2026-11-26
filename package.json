@@ -13,7 +13,8 @@
     "seed": "tsx prisma/seed.ts",
     "check": "node scripts/e2e-check.mjs",
     "clean:test": "node scripts/clean-test-data.mjs",
-    "dev:forward": "next dev -H 0.0.0.0 -p 3000"
+    "dev:forward": "next dev -H 0.0.0.0 -p 3000",
+    "publish:gh": "bash scripts/publish.sh"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
