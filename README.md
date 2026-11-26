@@ -1,6 +1,6 @@
 # PawPal 🐾 宠物社交网站
 
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new)
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/q119354-ui/zzs)
 
 为猫狗主人打造的知识问答 + 社交平台：AI 宠物助手、宠物相亲、遛宠路线、社区动态，以及两个本地小游戏。
 
@@ -10,8 +10,8 @@
 
 ## GitHub 上一点就跑（Codespaces）
 
-1. 把仓库推到你自己的 GitHub（命令见下）
-2. 打开仓库 → `Code` → `Codespaces` → `Create codespace on master`
+1. 打开 <https://github.com/q119354-ui/zzs>（或点顶部徽章）
+2. `Code` → `Codespaces` → `Create codespace on main`
 3. 容器第一次创建时会自动：装依赖 → 生成 `.env` → 生成 Prisma Client → 同步 SQLite 结构；随后 `postStart` 自动在 3000 端口起 dev server，预览窗口自动弹出
 
 配置都在 `.devcontainer/`：
@@ -26,17 +26,19 @@
 
 仓库还带了 `.github/workflows/ci.yml`：每次 push 自动跑「装依赖 → prisma generate → db push → next build」，构建状态直接显示在仓库首页。
 
-## 推到你的 GitHub
+## 仓库
 
-先在 GitHub 新建一个空仓库（不要勾选 README），然后：
+- 代码：<https://github.com/q119354-ui/zzs>
+- 一键云端：<https://codespaces.new/q119354-ui/zzs>
+- 之后更新代码：
 
 ```bash
 cd pawpal
-git remote set-url origin https://github.com/<你的账号>/pawpal.git
-git push -u origin master
+git add -A && git commit -m "说明"
+git push
 ```
 
-README 顶部的 Codespaces 徽章可以直接用；想换成固定到你自己仓库的链接，把徽章地址改成 `https://codespaces.new/<你的账号>/pawpal`。
+默认分支是 `main`，`git push` 会触发 CI 自动构建。
 
 
 ---
